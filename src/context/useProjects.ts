@@ -6,6 +6,7 @@ export interface NewAnalysisInput {
   client: string
   requestText: string
   fileName?: string
+  file?: File
 }
 
 export interface ProjectsContextValue {
@@ -13,7 +14,7 @@ export interface ProjectsContextValue {
   savedIds: string[]
   searchQuery: string
   setSearchQuery: (q: string) => void
-  addAnalysis: (input: NewAnalysisInput) => ProjectBrief
+  addAnalysis: (input: NewAnalysisInput) => Promise<ProjectBrief>
   updateStatus: (id: string, status: BriefStatus) => void
   toggleSaved: (id: string) => void
   deleteProject: (id: string) => void

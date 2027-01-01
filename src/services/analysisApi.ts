@@ -62,11 +62,110 @@ export interface SharedContractResponse {
   clarification_questions: Record<string, unknown>[]
 }
 
+export interface BackendProjectRecord {
+  id: number
+  title: string
+  original_input: string
+  client_name?: string | null
+  notes?: string | null
+  status: string
+  created_at: string
+  updated_at: string
+  analyses?: Array<{
+    id: number
+    requirements: Array<{ id: number; description: string }>
+    ambiguities: Array<{ id: number; original_phrase: string }>
+    risks: Array<{ id: number; title: string }>
+    clarification_questions: Array<{ id: number; question_text: string }>
+  }>
+  briefs?: Array<{
+    id: number
+    project_title: string
+    project_overview: string
+  }>
+}
+
+export interface UnifiedAnalysisApiResponse {
+  project_id?: number | null
+  saved_analysis_id?: number | null
+  saved_brief_id?: number | null
+  project_name?: string | null
+  model_used: string
+  ambiguities: Array<{ original_phrase: string; reason: string }>
+  risks: Array<{ title: string; severity: string }>
+  clarification_questions: Array<{ question_text: string; priority: string }>
+  generated_brief: {
+    project_title: string
+    project_overview: string
+    deliverables: string[]
+    acceptance_criteria: string[]
+  }
+}
+
 export const analysisApi = {
   getBaseUrl: () => API_BASE_URL,
 
   checkHealth: (): Promise<{ status: string; database: string }> =>
     requestJson<{ status: string; database: string }>('/health'),
+
+  listProjects: (): Promise<{ items: BackendProjectRecord[]; total: number }> =>
+    requestJson<{ items: BackendProjectRecord[]; total: number }>('/projects'),
+
+  createProject: (payload: {
+    title: string
+    original_input: string
+    client_name?: string
+  }): Promise<BackendProjectRecord> =>
+    requestJson<BackendProjectRecord>('/projects', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateProjectStatus: (projectId: string, status: string): Promise<BackendProjectRecord> =>
+    requestJson<BackendProjectRecord>(`/projects/${encodeURIComponent(projectId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    }),
+
+  deleteProjectById: (projectId: string): Promise<void> =>
+    fetch(`${API_BASE_URL}/projects/${encodeURIComponent(projectId)}`, {
+      method: 'DELETE',
+    }).then((res) => {
+      if (!res.ok) {
+        throw new ApiError(`API request failed (${res.status} ${res.statusText})`, res.status)
+      }
+    }),
+
+  runUnifiedAnalysis: (payload: {
+    project_name?: string
+    source_text: string
+    project_id?: number
+  }): Promise<UnifiedAnalysisApiResponse> =>
+    requestJson<UnifiedAnalysisApiResponse>('/analyze', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  uploadAndAnalyze: async (
+    file: File,
+    projectName?: string,
+  ): Promise<UnifiedAnalysisApiResponse> => {
+    const formData = new FormData()
+    formData.append('file', file)
+    if (projectName) formData.append('project_name', projectName)
+
+    const response = await fetch(`${API_BASE_URL}/analyze/upload`, {
+      method: 'POST',
+      body: formData,
+    })
+    if (!response.ok) {
+      throw new ApiError(
+        `API request failed (${response.status} ${response.statusText})`,
+        response.status,
+      )
+    }
+    return (await response.json()) as UnifiedAnalysisApiResponse
+  },
 
   analyzeSharedContract: (payload: {
     project_name?: string

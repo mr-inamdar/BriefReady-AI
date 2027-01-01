@@ -40,6 +40,7 @@ export function NewAnalysisPanel({
   const [client, setClient] = useState('')
   const [requestText, setRequestText] = useState('')
   const [fileName, setFileName] = useState<string | undefined>(undefined)
+  const [attachedFile, setAttachedFile] = useState<File | undefined>(undefined)
   const [isDragging, setIsDragging] = useState(false)
   const [isAnalysing, setIsAnalysing] = useState(false)
   const [error, setError] = useState('')
@@ -47,17 +48,23 @@ export function NewAnalysisPanel({
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    if (file) setFileName(file.name)
+    if (file) {
+      setFileName(file.name)
+      setAttachedFile(file)
+    }
   }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     setIsDragging(false)
     const file = event.dataTransfer.files?.[0]
-    if (file) setFileName(file.name)
+    if (file) {
+      setFileName(file.name)
+      setAttachedFile(file)
+    }
   }
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (!title.trim() || !client.trim() || !requestText.trim()) {
       setError('Please enter a project title, client name, and client request.')
@@ -67,23 +74,25 @@ export function NewAnalysisPanel({
     setCompletedBrief(null)
     setIsAnalysing(true)
 
-    // Smooth animated loading simulation for frontend UI
-    setTimeout(() => {
-      const created = addAnalysis({
+    try {
+      const created = await addAnalysis({
         title,
         client,
         requestText,
         fileName,
+        file: attachedFile,
       })
-      setIsAnalysing(false)
       setCompletedBrief(created)
       setTitle('')
       setClient('')
       setRequestText('')
       setFileName(undefined)
+      setAttachedFile(undefined)
       if (fileInputRef.current) fileInputRef.current.value = ''
       onAnalysisComplete?.(created)
-    }, 1100)
+    } finally {
+      setIsAnalysing(false)
+    }
   }
 
   return (
@@ -189,6 +198,7 @@ export function NewAnalysisPanel({
                     type="button"
                     onClick={() => {
                       setFileName(undefined)
+                      setAttachedFile(undefined)
                       if (fileInputRef.current) fileInputRef.current.value = ''
                     }}
                     aria-label="Remove attached file"
