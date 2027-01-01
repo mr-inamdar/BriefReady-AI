@@ -37,8 +37,45 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T
 }
 
+export interface SharedContractRequirement {
+  id: string
+  description: string
+  category: string
+  evidence: string
+  status: string
+}
+
+export interface SharedContractAmbiguity {
+  id: string
+  phrase: string
+  reason: string
+  suggestion: string
+}
+
+export interface SharedContractResponse {
+  project_summary: string
+  requirements: SharedContractRequirement[]
+  ambiguities: SharedContractAmbiguity[]
+  missing_information: Record<string, unknown>[]
+  conflicts: Record<string, unknown>[]
+  risks: Record<string, unknown>[]
+  clarification_questions: Record<string, unknown>[]
+}
+
 export const analysisApi = {
   getBaseUrl: () => API_BASE_URL,
+
+  checkHealth: (): Promise<{ status: string; database: string }> =>
+    requestJson<{ status: string; database: string }>('/health'),
+
+  analyzeSharedContract: (payload: {
+    project_name?: string
+    source_text: string
+  }): Promise<SharedContractResponse> =>
+    requestJson<SharedContractResponse>('/analyze/contract', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   fetchAnalysisById: (analysisId: string): Promise<AnalysisResult> =>
     requestJson<AnalysisResult>(`/analyses/${encodeURIComponent(analysisId)}`),
