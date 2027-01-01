@@ -271,8 +271,8 @@ Developed by a two-member team.
 
 | Member | Contribution |
 |---|---|
-| Member 1 | Frontend Development, UI/UX and Integration |
-| Member 2 | Backend Development, AI Integration and Database |
+| Zeeshan Inamdar | Frontend Development, UI/UX and Integration |
+| Gaurang Yadav | Backend Development, AI Integration and Database |
 
 ## Future Scope
 
