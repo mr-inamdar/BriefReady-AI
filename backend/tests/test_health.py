@@ -39,3 +39,26 @@ def test_swagger_and_openapi_available(client: TestClient) -> None:
     schema = openapi_res.json()
     assert schema["info"]["title"] == "BriefReady API"
     assert "/api/v1/briefs" in schema["paths"]
+
+
+def test_cors_origins_env_formats(monkeypatch) -> None:
+    from app.core.config import Settings
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://briefready.onrender.com")
+    assert Settings(_env_file=None).CORS_ORIGINS == ["https://briefready.onrender.com"]
+
+    monkeypatch.setenv(
+        "CORS_ORIGINS", "https://briefready.onrender.com, http://localhost:5173"
+    )
+    assert Settings(_env_file=None).CORS_ORIGINS == [
+        "https://briefready.onrender.com",
+        "http://localhost:5173",
+    ]
+
+    monkeypatch.setenv(
+        "CORS_ORIGINS", '["https://briefready.onrender.com","http://localhost:5173"]'
+    )
+    assert Settings(_env_file=None).CORS_ORIGINS == [
+        "https://briefready.onrender.com",
+        "http://localhost:5173",
+    ]

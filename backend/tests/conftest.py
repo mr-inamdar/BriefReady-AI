@@ -8,8 +8,18 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.config import get_settings
 from app.database.session import Base, get_db
 from app.main import create_app
+
+
+@pytest.fixture(autouse=True)
+def isolate_settings(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
+    """Ensure tests never read developer .env secrets or make live LLM calls."""
+    monkeypatch.setenv("LLM_API_KEY", "")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture()
